@@ -245,6 +245,54 @@
         overflow-y: auto;
         color: #3c3c43;
       }
+      :root {
+        color-scheme: light dark;
+      }
+      .row input,
+      .row select,
+      .row textarea {
+        min-width: 0;
+      }
+      .result {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      ::selection {
+        background-color: #ffe36c;
+        color: #181818;
+      }
+      @media (prefers-color-scheme: dark) {
+        ::selection {
+          background-color: #674913;
+          color: #fff1bd;
+        }
+        html, body { background: #141821; color: #f0f4fb; }
+        .container { background: #1b2230; }
+        .row label, .result { color: #edf2fa; }
+        .hint { color: #b9c7dc; }
+        .row input, .row select, textarea {
+          background: #222c3d;
+          border-color: #53617a;
+          color: #edf2fa;
+        }
+        textarea:disabled { background: #212936; color: #a9b6ca; }
+        .separator { background: #3b4860; }
+        details.collapsible { background: #222c3d; border-color: #3b4860; }
+        details.collapsible summary, .copy-button { color: #a9c9ff; }
+        .copy-button:hover:not(:disabled) { background: #33415a; }
+        .result { background: #222c3d; }
+        .notification { background: #263246; border-color: #53617a; color: #edf2fa; }
+        .notification.notification--error {
+          background: #43242d;
+          border-color: #c96573;
+          color: #ffcad0;
+        }
+        .notification.notification--info {
+          background: #243b59;
+          border-color: #6b9add;
+          color: #d2e4ff;
+        }
+      }
     </style>
     <script src="function.js" defer></script>
     <script src="popup.js" defer></script>
@@ -270,6 +318,20 @@
         <label for="modelname-input">模型名称</label>
         <input id="modelname-input" placeholder="可选: gpt-4" />
       </div>
+      <div class="row">
+        <label for="reasoning-effort-select">思考程度</label>
+        <select id="reasoning-effort-select" aria-describedby="reasoning-effort-hint">
+          <option value="">模型默认</option>
+          <option value="none">关闭（none）</option>
+          <option value="minimal">极低（minimal）</option>
+          <option value="low">低（low）</option>
+          <option value="medium">中（medium）</option>
+          <option value="high">高（high）</option>
+          <option value="xhigh">极高（xhigh）</option>
+          <option value="max">最高（max）</option>
+        </select>
+      </div>
+      <p class="hint" id="reasoning-effort-hint">可用档位由模型决定。普通翻译可先用「低」。</p>
       <div class="row">
         <label for="target-language-select">互译模式</label>
         <select id="target-language-select">

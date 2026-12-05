@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const endpointInput = document.getElementById("endpoint-input");
   const apikeyInput = document.getElementById("apikey-input");
   const modelNameInput = document.getElementById("modelname-input");
+  const reasoningEffortSelect = document.getElementById("reasoning-effort-select");
   const targetSelect = document.getElementById("target-language-select");
   const promptTextarea = document.getElementById("prompt-textarea");
   const promptLockCheckbox = document.getElementById("lock-prompt-checkbox");
@@ -218,6 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
       "apikey",
       "target",
       "modelName",
+      "reasoningEffort",
       "replaceText",
       "prompts",
       "promptOrder",
@@ -244,6 +246,10 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       if (result.modelName) {
         modelNameInput.value = result.modelName;
+      }
+      reasoningEffortSelect.value = result.reasoningEffort ?? "";
+      if (reasoningEffortSelect.selectedIndex < 0) {
+        reasoningEffortSelect.value = "";
       }
       currentTarget =
         result.target && promptConfigs[result.target] ? result.target : "";
@@ -298,6 +304,16 @@ document.addEventListener("DOMContentLoaded", function () {
       .catch((error) => {
         console.error("modelName 更新失败：", error);
       });
+  });
+
+  reasoningEffortSelect.addEventListener("change", async function () {
+    const reasoningEffort = reasoningEffortSelect.value;
+    try {
+      await browser.storage.local.set({ reasoningEffort });
+    } catch (error) {
+      console.error("保存思考程度失败：", error);
+      showNotification("保存思考程度失败。", "error");
+    }
   });
 
   // 互译模式有变化时
@@ -451,11 +467,13 @@ document.addEventListener("DOMContentLoaded", function () {
   // 点击执行按钮时执行
   translateButton.addEventListener("click", async function () {
     schedulePromptSave(true);
-    translateButton.textContent = "...";
-    const data = translateTextarea.value;
-    const result = await fetchLLM(data);
-    resultSpan.textContent = result;
-    copyResultButton.disabled = !resultSpan.textContent.trim();
-    translateButton.textContent = "翻译";
+    translateButton.disabled = true;
+    translateButton.textContent = "翻译中…";
+    copyResultButton.disabled = true;
+    const result = await fetchLLM(translateTextarea.value);
+    resultSpan.textContent = result.text ?? result.error;
+    copyResultButton.disabled = !result.text;
+    translateButton.textContent = "执行";
+    translateButton.disabled = false;
   });
 });

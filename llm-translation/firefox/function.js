@@ -23,15 +23,7 @@ if (typeof window !== "undefined") {
 
 // 获取存储数据
 function getStorageData(keys) {
-  return new Promise((resolve, reject) => {
-    browser.storage.local.get(keys, function (result) {
-      if (browser.runtime.lastError) {
-        reject(browser.runtime.lastError);
-      } else {
-        resolve(result);
-      }
-    });
-  });
+  return browser.storage.local.get(keys);
 }
 
 // 生成具体提问的内容
@@ -53,7 +45,25 @@ function getUserContent(target, data, prompts = {}) {
   return `${template}\n\n${data}`;
 }
 
-// 发送请求到 LLM 进行翻译
+// 根据 Chat Completions 服务商的格式发送思考程度。
+function getReasoningOptions(endpoint, effort) {
+  if (!["none", "minimal", "low", "medium", "high", "xhigh", "max"].includes(effort)) {
+    return {};
+  }
+
+  const host = new URL(endpoint).hostname;
+  if (host === "openrouter.ai") {
+    return { reasoning: { effort } };
+  }
+  if (host === "api.deepseek.com") {
+    if (effort === "none") {
+      return { thinking: { type: "disabled" } };
+    }
+    return { thinking: { type: "enabled" }, reasoning_effort: effort };
+  }
+  return { reasoning_effort: effort };
+}
+
 async function fetchLLM(data) {
   try {
     const {
@@ -61,63 +71,69 @@ async function fetchLLM(data) {
       apikey = "",
       target = "",
       modelName = "",
+      reasoningEffort = "",
       prompts = {},
     } = await getStorageData([
       "endpoint",
       "apikey",
       "target",
       "modelName",
+      "reasoningEffort",
       "prompts",
     ]);
-
     if (!endpoint || !apikey || !target) {
-      return "关键参数没有设置完全";
+      return { error: "请先在扩展中设置终端节点、API Key 和翻译模式。" };
     }
 
     const contentText = getUserContent(target, data, prompts);
     if (!contentText) {
-      return "尚未为该模式配置提示词";
+      return { error: "尚未为该模式配置提示词。" };
     }
 
-    const validEndpoint = endpoint.includes("{{modelName}}")
-      ? endpoint.replace("{{modelName}}", modelName)
-      : endpoint;
-
+    const validEndpoint = endpoint.replace("{{modelName}}", () => modelName);
+    const reasoningOptions = getReasoningOptions(validEndpoint, reasoningEffort);
     const response = await fetch(validEndpoint, {
       headers: {
-        Accept: "application/json",
-        "api-key": `${apikey}`,
-        "Content-Type": "application/json",
+        accept: "application/json",
+        "api-key": apikey,
+        "content-type": "application/json",
         authorization: `Bearer ${apikey}`,
       },
       body: JSON.stringify({
         ...(modelName && { model: modelName }),
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: contentText,
-              },
-            ],
-          },
-        ],
+        ...reasoningOptions,
+        messages: [{ role: "user", content: contentText }],
       }),
       method: "POST",
       mode: "cors",
       credentials: "omit",
+      signal: AbortSignal.timeout(4 * 60 * 1000),
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
+      const hint = reasoningEffort && [400, 422].includes(response.status)
+        ? "。请检查模型是否支持当前思考程度，或改用「模型默认」"
+        : "";
+      return { error: `接口请求失败（HTTP ${response.status}）${hint}。` };
     }
 
     const result = await response.json();
-    return result.choices[0].message.content || "翻译失败";
+    const choice = result?.choices?.[0];
+    if (choice?.finish_reason === "length") {
+      return { error: "回复超出长度限制，请缩短原文或降低思考程度。" };
+    }
+    const text = choice?.message?.content;
+    if (typeof text !== "string" || !text.trim()) {
+      return { error: "模型未返回译文，请检查模型设置或调整思考程度。" };
+    }
+    return { text };
   } catch (error) {
-    console.error("获取存储数据出错：", error);
-    return "获取存储数据出错";
+    console.error("翻译请求失败：", error);
+    return {
+      error: error.name === "TimeoutError"
+        ? "翻译请求超时，请稍后重试或降低思考程度。"
+        : "翻译请求失败，请检查终端节点和网络连接。",
+    };
   }
 }
 

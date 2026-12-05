@@ -2,18 +2,18 @@
 
 [返回项目总览](../README.md)
 
-通过自定义 LLM API 处理网页选中文本，支持中英互译、文本润色和自定义 Prompt。提供 Chrome / Edge 与 Firefox 两个版本，可在网页中展示悬浮结果、替换原文，或在扩展弹窗中手动输入。
+通过自定义 LLM API 处理网页选中文本，支持中英互译、文本润色和自定义 Prompt。提供 Chrome / Edge 与 Firefox 两个版本，可在网页右上角查看译文、替换原文，或在扩展弹窗中手动输入。
 
 ## 功能
 
 - 选中文本后，通过右键菜单或 `Alt+T` 执行当前翻译模式。
-- 在网页中高亮选区并显示悬浮结果，或启用「替换文本」直接写回。
+- 网页右上角的翻译卡片显示进度和结果，支持复制、关闭和亮暗配色。启用「替换文本」可直接写回选区。
 - 在扩展弹窗中手动翻译，并通过「结果」右侧按钮复制完整结果。
-- 配置 API 请求地址、API Key、模型名称和翻译模式。
+- 配置 API 请求地址、API Key、模型名称、思考程度和翻译模式。
 - 内置「中英互译」「中英润色」，支持新增、编辑和删除自定义模式。
 - 在扩展本地存储中保存配置和 Prompt。
 
-## 预览
+## 旧版界面预览
 
 ![扩展配置与手动翻译](docs/popup.html.png)
 
@@ -48,10 +48,11 @@
 | 终端节点 | 完整的 Chat Completions 请求地址，不会自动补全路径；支持 `{{modelName}}` 占位符 |
 | API Key | 接口密钥，保存在扩展的 `storage.local` 中 |
 | 模型名称 | 按服务商要求填写；非空时加入请求体的 `model` 字段，并替换地址中的 `{{modelName}}` |
+| 思考程度 | 默认使用服务商的设置；可选择模型支持的档位，网页翻译和手动翻译共用 |
 | 翻译模式 | 必选，决定使用哪条 Prompt |
 | 替换文本 | 控制网页选区的输出方式，不影响弹窗内手动翻译 |
 
-接口必须接受代码中的 Chat Completions 请求格式：POST JSON，`messages` 中包含 `user` 消息及文本内容数组，返回 `choices[0].message.content`。请求同时携带 `Authorization: Bearer <API Key>` 和 `api-key` 请求头。
+接口使用 Chat Completions 格式，通过 POST JSON 发送纯文本 `user` 消息，从 `choices[0].message.content` 读取译文。请求同时携带 `Authorization: Bearer <API Key>` 和 `api-key` 请求头。
 
 地址示例：
 
@@ -67,20 +68,26 @@ https://your-api.example/openai/deployments/{{modelName}}/chat/completions
 
 实际地址、模型名及所需查询参数以服务商提供的接口为准。
 
+### 选择思考程度
+
+在扩展弹窗的「模型名称」下方选择。普通翻译可以从模型支持的「低」开始，复杂长句或润色可尝试「中」或「高」。档位因模型而异，只有模型支持时才选择「关闭」。如果接口拒绝当前档位，改用模型支持的档位或「模型默认」。
+
+选择「模型默认」时，请求省略思考参数。其他档位根据终端节点发送，OpenRouter 官方域名使用 `reasoning.effort`，DeepSeek 官方域名使用 `thinking` 控制开关，启用时附带 `reasoning_effort`，其余地址使用顶层的 `reasoning_effort`。自定义网关对参数的支持以其文档为准。译文取自 API 返回的最终回答。[OpenAI](https://developers.openai.com/api/docs/guides/reasoning) · [OpenRouter](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens) · [DeepSeek](https://api-docs.deepseek.com/guides/thinking_mode/)
+
 ## 使用
 
 ### 网页选区翻译
 
 1. 在普通网页中选中文本。
 2. 右键选择「翻译选中的文本(LLM Translation)」，或按 `Alt+T`。
-3. 默认以悬浮窗显示结果；启用「替换文本」后尝试替换选中内容。
+3. 翻译进度和结果固定显示在网页右上角的卡片里，可复制或关闭。卡片和翻译期间的选区高亮跟随浏览器报告的亮暗模式。启用「替换文本」后，译文会写入选中的内容。
 
 Chrome / Edge 可在 `chrome://extensions/shortcuts` 或 `edge://extensions/shortcuts` 修改快捷键；Firefox 可在附加组件管理器中管理扩展快捷键。
 
 ### 手动输入翻译
 
 1. 点击扩展图标，在输入框中键入或粘贴文字。
-2. 点击「翻译」，结果会显示在弹窗中。
+2. 点击「执行」，结果会显示在弹窗中。
 3. 点击「结果」一行右侧的复制按钮，复制完整结果。复制失败时可手动选择结果复制。
 
 ### 自定义 Prompt

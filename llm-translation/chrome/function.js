@@ -52,73 +52,95 @@ function getUserContent(target, data, prompts = {}) {
   return `${template}\n\n${data}`;
 }
 
-// 调用大模型的接口
+// 根据 Chat Completions 服务商的格式发送思考程度。
+function getReasoningOptions(endpoint, effort) {
+  if (!["none", "minimal", "low", "medium", "high", "xhigh", "max"].includes(effort)) {
+    return {};
+  }
+
+  const host = new URL(endpoint).hostname;
+  if (host === "openrouter.ai") {
+    return { reasoning: { effort } };
+  }
+  if (host === "api.deepseek.com") {
+    if (effort === "none") {
+      return { thinking: { type: "disabled" } };
+    }
+    return { thinking: { type: "enabled" }, reasoning_effort: effort };
+  }
+  return { reasoning_effort: effort };
+}
+
 async function fetchLLM(data) {
   try {
-    // 从 storage 中读取接口、apikey、目标语言和提示词
     const {
       endpoint = "",
       apikey = "",
       target = "",
       modelName = "",
+      reasoningEffort = "",
       prompts = {},
     } = await getStorageData([
       "endpoint",
       "apikey",
       "target",
       "modelName",
+      "reasoningEffort",
       "prompts",
     ]);
     if (!endpoint || !apikey || !target) {
-      return "关键参数没有设置完全";
-    } else {
-      const contentText = getUserContent(target, data, prompts);
-      if (!contentText) {
-        return "尚未为该模式配置提示词";
-      }
-
-      const validEndpoint = endpoint.includes("{{modelName}}")
-        ? endpoint.replace("{{modelName}}", modelName)
-        : endpoint;
-
-      const response = await fetch(`${validEndpoint}`, {
-        headers: {
-          accept: "application/json",
-          "api-key": `${apikey}`,
-          "content-type": "application/json",
-          authorization: `Bearer ${apikey}`,
-        },
-        referrerPolicy: "strict-origin-when-cross-origin",
-        body: JSON.stringify({
-          ...(modelName && { model: modelName }),
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: contentText,
-                },
-              ],
-            },
-          ],
-        }),
-        method: "POST",
-        mode: "cors",
-        credentials: "omit",
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      const result = await response.json();
-      // 确保返回翻译结果
-      return result.choices[0].message.content;
+      return { error: "请先在扩展中设置终端节点、API Key 和翻译模式。" };
     }
+
+    const contentText = getUserContent(target, data, prompts);
+    if (!contentText) {
+      return { error: "尚未为该模式配置提示词。" };
+    }
+
+    const validEndpoint = endpoint.replace("{{modelName}}", () => modelName);
+    const reasoningOptions = getReasoningOptions(validEndpoint, reasoningEffort);
+    const response = await fetch(validEndpoint, {
+      headers: {
+        accept: "application/json",
+        "api-key": apikey,
+        "content-type": "application/json",
+        authorization: `Bearer ${apikey}`,
+      },
+      body: JSON.stringify({
+        ...(modelName && { model: modelName }),
+        ...reasoningOptions,
+        messages: [{ role: "user", content: contentText }],
+      }),
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      signal: AbortSignal.timeout(4 * 60 * 1000),
+    });
+
+    if (!response.ok) {
+      const hint = reasoningEffort && [400, 422].includes(response.status)
+        ? "。请检查模型是否支持当前思考程度，或改用「模型默认」"
+        : "";
+      return { error: `接口请求失败（HTTP ${response.status}）${hint}。` };
+    }
+
+    const result = await response.json();
+    const choice = result?.choices?.[0];
+    if (choice?.finish_reason === "length") {
+      return { error: "回复超出长度限制，请缩短原文或降低思考程度。" };
+    }
+    const text = choice?.message?.content;
+    if (typeof text !== "string" || !text.trim()) {
+      return { error: "模型未返回译文，请检查模型设置或调整思考程度。" };
+    }
+    return { text };
   } catch (error) {
-    console.error("获取存储数据出错：", error);
-    return null;
+    console.error("翻译请求失败：", error);
+    return {
+      error: error.name === "TimeoutError"
+        ? "翻译请求超时，请稍后重试或降低思考程度。"
+        : "翻译请求失败，请检查终端节点和网络连接。",
+    };
   }
 }
 
