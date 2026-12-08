@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       :root {
+        color-scheme: light;
         --bg: #f6f7f9;
         --card: #ffffffcc;
         --card-border: #e7e9ee;
@@ -15,6 +16,11 @@
         --brand-600: #3f7af0;
         --brand-700: #2f66d8;
         --ring: #b9d1ff;
+        --control-border: #828996;
+        --button-bg: linear-gradient(180deg, #2463ca, #2356b1);
+        --button-text: #fff;
+        --disabled-stripe: #00000030;
+        --disabled-stripe-alt: #00000008;
         --shadow: 0 10px 24px rgba(17, 24, 39, 0.08),
           0 2px 6px rgba(17, 24, 39, 0.04);
         --chip-bg: #f3f4f6;
@@ -24,6 +30,7 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
+          color-scheme: dark;
           --bg: #0c0f14;
           --card: #0f141acc;
           --card-border: #1e2630;
@@ -33,6 +40,11 @@
           --brand-600: #5b8ff7;
           --brand-700: #4877e5;
           --ring: #274382;
+          --control-border: #64748b;
+          --button-bg: linear-gradient(180deg, #82b3ff, #689cf4);
+          --button-text: #101d33;
+          --disabled-stripe: #ffffff1a;
+          --disabled-stripe-alt: #ffffff08;
           --shadow: 0 10px 24px rgba(0, 0, 0, 0.4),
             0 2px 6px rgba(0, 0, 0, 0.35);
           --chip-bg: #151b22;
@@ -41,9 +53,13 @@
       }
 
       /* ===== 基础布局（保持原有宽高） ===== */
+      html {
+        background: var(--bg);
+      }
       body {
         padding: 10px;
         box-sizing: border-box;
+        background: var(--bg);
         color: var(--text);
       }
       #app {
@@ -158,7 +174,7 @@
       input[type="text"],
       input[type="number"] {
         outline: none;
-        border: 1px solid var(--card-border);
+        border: 1px solid var(--control-border);
         background: linear-gradient(
           0deg,
           rgba(255, 255, 255, 0.8),
@@ -170,6 +186,11 @@
         box-sizing: border-box;
         transition: border-color 0.15s ease, box-shadow 0.15s ease,
           background 0.15s ease, transform 0.05s ease;
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: var(--muted);
+        opacity: 1;
       }
       .sock-s-port,
       .http-s-port {
@@ -227,7 +248,7 @@
         width: 18px;
         height: 18px;
         border-radius: 6px;
-        border: 1.2px solid var(--card-border);
+        border: 1.2px solid var(--control-border);
         background: linear-gradient(180deg, #ffffff, #f6f7f9);
         display: inline-grid;
         place-content: center;
@@ -243,6 +264,11 @@
       }
       .c-checkbox:hover {
         box-shadow: 0 0 0 3px var(--ring);
+      }
+      .c-checkbox:focus-visible,
+      .c-button:focus-visible {
+        outline: 2px solid var(--brand-700);
+        outline-offset: 2px;
       }
       .c-checkbox:active {
         transform: scale(0.96);
@@ -290,8 +316,8 @@
         margin-right: 8px;
         border-radius: 999px;
         border: 1px solid transparent;
-        background: linear-gradient(180deg, var(--brand), var(--brand-600));
-        color: white;
+        background: var(--button-bg);
+        color: var(--button-text);
         font-weight: 600;
         letter-spacing: 0.2px;
         box-shadow: 0 6px 14px rgba(79, 140, 255, 0.25);
@@ -322,13 +348,6 @@
           background: linear-gradient(180deg, #161c24, #141a22);
           color: #c9d2dc;
         }
-        .c-checkbox-label {
-          color: rgba(20, 26, 34, 0.9);
-        }
-        .label-block,
-        .http-s-span {
-          color: #000000;
-        }
       }
       #cancel-button:hover {
         filter: none;
@@ -347,8 +366,8 @@
         pointer-events: none;
         background: repeating-linear-gradient(
           45deg,
-          #00000030 0 6px,
-          rgba(0, 0, 0, 0.03) 6px 12px
+          var(--disabled-stripe) 0 6px,
+          var(--disabled-stripe-alt) 6px 12px
         );
         border-radius: 12px;
       }

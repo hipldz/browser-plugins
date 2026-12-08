@@ -5,6 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LLM 翻译器</title>
     <style>
+      :root {
+        color-scheme: light;
+        --focus: #075bb5;
+        --primary: #075bb5;
+        --primary-hover: #00468c;
+        --danger: #bd291f;
+        --danger-hover: #9c2119;
+        --button-text: #fff;
+        --button-disabled: #e5e5ea;
+        --disabled-text: #5b5b64;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --focus: #9bc2ff;
+          --primary: #8ab8ff;
+          --primary-hover: #adcfff;
+          --danger: #ffa3a8;
+          --danger-hover: #ffc0c3;
+          --button-text: #101a29;
+          --button-disabled: #2f3b50;
+          --disabled-text: #b9c7dc;
+        }
+      }
       /* 全局重置 & 隐藏页面滚动 */
       * {
         margin: 0;
@@ -47,7 +71,7 @@
         font-size: 13px;
         color: #3c3c43;
       }
-      .row input,
+      .row input:not([type="checkbox"]),
       .row select {
         flex: 1;
         font-size: 13px;
@@ -56,10 +80,6 @@
         border-radius: 8px;
         outline: none;
         transition: border-color 0.2s;
-      }
-      .row input:focus,
-      .row select:focus {
-        border-color: #007aff;
       }
       .row.textarea-row {
         align-items: flex-start;
@@ -81,12 +101,9 @@
         min-height: 70px;
         max-height: 150px;
       }
-      textarea:focus {
-        border-color: #007aff;
-      }
       textarea:disabled {
         background-color: #f5f5f5;
-        color: #8e8e93;
+        color: var(--disabled-text);
       }
       .separator {
         height: 1px;
@@ -115,14 +132,14 @@
       .row.checkbox-row input {
         flex: 0 0 auto;
         margin-left: 32px;
-        accent-color: #007aff;
+        accent-color: var(--primary);
       }
       .actions {
         display: none;
       }
       .hint {
         font-size: 11px;
-        color: #8e8e93;
+        color: var(--disabled-text);
         margin-bottom: 12px;
         line-height: 1.4;
       }
@@ -136,7 +153,7 @@
       details.collapsible summary {
         font-size: 13px;
         font-weight: 600;
-        color: #007aff;
+        color: var(--focus);
         cursor: pointer;
         list-style: none;
         outline: none;
@@ -148,8 +165,8 @@
         margin-top: 12px;
       }
       .button {
-        background: #007aff;
-        color: #ffffff;
+        background: var(--primary);
+        color: var(--button-text);
         border: none;
         border-radius: 10px;
         padding: 6px 12px;
@@ -159,23 +176,22 @@
         box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25);
         transition: background 0.2s;
       }
-      .button:disabled {
-        background: #a3a3a8;
-        cursor: not-allowed;
-      }
       .button:hover:not(:disabled) {
-        background: #005bb5;
+        background: var(--primary-hover);
       }
       .button.danger-button {
-        background: #ff3b30;
+        background: var(--danger);
         box-shadow: 0 2px 6px rgba(255, 59, 48, 0.25);
       }
+      .button:disabled,
       .button.danger-button:disabled {
-        background: #a3a3a8;
+        background: var(--button-disabled);
+        color: var(--disabled-text);
         box-shadow: none;
+        cursor: not-allowed;
       }
       .button.danger-button:hover:not(:disabled) {
-        background: #d70015;
+        background: var(--danger-hover);
       }
       .notification {
         position: fixed;
@@ -220,18 +236,23 @@
         border: none;
         border-radius: 6px;
         background: transparent;
-        color: #007aff;
+        color: var(--focus);
         cursor: pointer;
       }
       .copy-button:hover:not(:disabled) {
         background: #f0f6ff;
       }
+      .row input:focus-visible,
+      .row select:focus-visible,
+      textarea:focus-visible,
+      details.collapsible summary:focus-visible,
+      .button:focus-visible,
       .copy-button:focus-visible {
-        outline: 2px solid #007aff;
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
       .copy-button:disabled {
-        color: #a3a3a8;
+        color: var(--disabled-text);
         cursor: default;
       }
       .result {
@@ -244,9 +265,6 @@
         max-height: 300px;
         overflow-y: auto;
         color: #3c3c43;
-      }
-      :root {
-        color-scheme: light dark;
       }
       .row input,
       .row select,
@@ -270,15 +288,18 @@
         .container { background: #1b2230; }
         .row label, .result { color: #edf2fa; }
         .hint { color: #b9c7dc; }
-        .row input, .row select, textarea {
+        .row input:not([type="checkbox"]), .row select, textarea {
           background: #222c3d;
           border-color: #53617a;
           color: #edf2fa;
         }
-        textarea:disabled { background: #212936; color: #a9b6ca; }
+        input::placeholder, textarea::placeholder {
+          color: var(--disabled-text);
+          opacity: 1;
+        }
+        textarea:disabled { background: #212936; color: var(--disabled-text); }
         .separator { background: #3b4860; }
         details.collapsible { background: #222c3d; border-color: #3b4860; }
-        details.collapsible summary, .copy-button { color: #a9c9ff; }
         .copy-button:hover:not(:disabled) { background: #33415a; }
         .result { background: #222c3d; }
         .notification { background: #263246; border-color: #53617a; color: #edf2fa; }
