@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Check Media Playback",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "检测页面媒体播放状态",
   "permissions": ["tabs", "activeTab", "storage", "<all_urls>"],
   "background": {
