@@ -28,6 +28,13 @@ export class StorageService {
     await this.context.globalState.update('modelName', value);
   }
 
+  getReasoningEffort(): string {
+    return this.context.globalState.get<string>('reasoningEffort', '');
+  }
+  async setReasoningEffort(value: string): Promise<void> {
+    await this.context.globalState.update('reasoningEffort', value);
+  }
+
   getTarget(): string {
     return this.context.globalState.get<string>('target', '');
   }

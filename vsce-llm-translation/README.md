@@ -61,6 +61,7 @@ code --install-extension ./llm-translator-1.0.9.vsix
 | 终端节点 | 完整的 Chat Completions 请求地址，不自动补全路径；支持 `{{modelName}}` 占位符 |
 | API Key | 接口密钥，使用 VS Code SecretStorage 保存 |
 | 模型名称 | 按服务商要求填写；非空时加入请求体的 `model` 字段，并替换地址中的模型占位符 |
+| 思考程度 | 用于侧边栏和选区翻译，选择模型支持的档位，或保留「模型默认」 |
 | 翻译模式 | 必选，选择内置或自定义模式 |
 | 替换文本 | 控制编辑器选区输出方式，不影响侧边栏手动输入 |
 
@@ -76,7 +77,9 @@ https://your-api.example/v1/chat/completions
 https://your-api.example/openai/deployments/{{modelName}}/chat/completions
 ```
 
-接口需接受 POST JSON，`messages` 中包含 `user` 消息及文本内容数组，并返回 `choices[0].message.content`。请求同时携带 `Authorization: Bearer <API Key>` 和 `api-key` 请求头。实际地址、模型名及所需查询参数以服务商提供的接口为准。
+接口需接受 POST JSON，`messages` 中包含纯文本 `user` 消息，并在 `choices[0].message.content` 返回最终译文。请求同时携带 `Authorization: Bearer <API Key>` 和 `api-key` 请求头。实际地址、模型名及所需查询参数以服务商提供的接口为准。
+
+「模型默认」会省略思考参数。其他档位根据终端节点发送。OpenRouter 官方域名使用 `reasoning.effort`，DeepSeek 官方域名使用 `thinking` 控制开关，启用时附带 `reasoning_effort`，其余地址使用顶层的 `reasoning_effort`。可用档位以模型和服务商的文档为准。
 
 ## 使用
 
@@ -91,7 +94,7 @@ https://your-api.example/openai/deployments/{{modelName}}/chat/completions
 
 ### 侧边栏输入
 
-在侧边栏输入框键入或粘贴文本，点击「执行」，结果显示在面板下方。此方式使用当前模式和 API 配置，不会替换编辑器选区。
+在侧边栏输入框键入或粘贴文本，点击「执行」，结果显示在面板下方。点击「翻译结果」旁的「复制」可将完整译文复制到剪贴板。此方式使用当前模式和 API 配置，不会替换编辑器选区。
 
 ### 快捷键与命令
 
@@ -122,7 +125,7 @@ https://your-api.example/openai/deployments/{{modelName}}/chat/completions
 ## 数据与使用范围
 
 - 执行翻译会将选区或手动输入发送到配置的 API 服务。
-- API Key 由 VS Code SecretStorage 管理，终端节点、模型、Prompt 和输出偏好保存在 `globalState` 中。
+- API Key 由 VS Code SecretStorage 管理，终端节点、模型、思考程度、Prompt 和输出偏好保存在 `globalState` 中。
 - 配置与浏览器版、Windows 桌面版各自独立，不会自动同步。
 - 编辑器选区命令需要活动文本编辑器和非空选区；侧边栏可用于独立输入。
 

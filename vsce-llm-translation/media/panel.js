@@ -4,6 +4,7 @@
   const endpointInput = document.getElementById('endpoint-input');
   const apikeyInput = document.getElementById('apikey-input');
   const modelNameInput = document.getElementById('modelname-input');
+  const reasoningEffortSelect = document.getElementById('reasoning-effort-select');
   const targetSelect = document.getElementById('target-language-select');
   const promptTextarea = document.getElementById('prompt-textarea');
   const promptLockCheckbox = document.getElementById('lock-prompt-checkbox');
@@ -15,12 +16,13 @@
   const translateTextarea = document.getElementById('translate-textarea');
   const translateReplace = document.getElementById('replace-text-checkbox');
   const resultSpan = document.getElementById('res-span');
+  const copyResultButton = document.getElementById('copy-result-button');
   const notification = document.getElementById('notification');
 
-  if (!endpointInput || !apikeyInput || !modelNameInput || !targetSelect ||
+  if (!endpointInput || !apikeyInput || !modelNameInput || !reasoningEffortSelect || !targetSelect ||
       !promptTextarea || !promptLockCheckbox || !addModeButton || !newModeLabelInput ||
       !newModePromptTextarea || !deleteModeButton || !translateButton ||
-      !translateTextarea || !translateReplace || !resultSpan || !notification) {
+      !translateTextarea || !translateReplace || !resultSpan || !copyResultButton || !notification) {
     console.error('部分必要的 DOM 元素不存在');
     return;
   }
@@ -106,12 +108,16 @@
     const msg = event.data;
     switch (msg.type) {
       case 'configLoaded': {
-        const { endpoint, apiKey, modelName, target, replaceText, prompts, promptOrder: order } = msg.data;
+        const { endpoint, apiKey, modelName, reasoningEffort, target, replaceText, prompts, promptOrder: order } = msg.data;
         promptConfigs = prompts || {};
         promptOrder = order || [];
         if (endpoint) { endpointInput.value = endpoint; }
         if (apiKey) { apikeyInput.value = apiKey; }
         if (modelName) { modelNameInput.value = modelName; }
+        reasoningEffortSelect.value = reasoningEffort ?? '';
+        if (reasoningEffortSelect.selectedIndex < 0) {
+          reasoningEffortSelect.value = '';
+        }
         currentTarget = (target && promptConfigs[target]) ? target : '';
         renderTargetOptions(currentTarget);
         if (target) { targetSelect.value = target; }
@@ -124,9 +130,11 @@
         translateButton.textContent = '...';
         translateButton.disabled = true;
         resultSpan.textContent = '';
+        copyResultButton.disabled = true;
         break;
       case 'translationResult':
         resultSpan.textContent = msg.result;
+        copyResultButton.disabled = !resultSpan.textContent;
         translateButton.textContent = '执行';
         translateButton.disabled = false;
         break;
@@ -134,6 +142,12 @@
         showNotification(msg.message, 'error');
         translateButton.textContent = '执行';
         translateButton.disabled = false;
+        break;
+      case 'resultCopied':
+        showNotification('已复制译文。');
+        break;
+      case 'copyError':
+        showNotification('无法复制译文，请重试。', 'error');
         break;
     }
   });
@@ -150,6 +164,10 @@
 
   modelNameInput.addEventListener('change', function () {
     vscode.postMessage({ type: 'saveModelName', value: modelNameInput.value });
+  });
+
+  reasoningEffortSelect.addEventListener('change', function () {
+    vscode.postMessage({ type: 'saveReasoningEffort', value: reasoningEffortSelect.value });
   });
 
   targetSelect.addEventListener('change', function () {
@@ -248,6 +266,13 @@
       return;
     }
     vscode.postMessage({ type: 'translate', text });
+  });
+
+  copyResultButton.addEventListener('click', function () {
+    const text = resultSpan.textContent;
+    if (text) {
+      vscode.postMessage({ type: 'copyResult', text });
+    }
   });
 
   // ── 初始化：请求配置 ───────────────────────────────────────────────────────

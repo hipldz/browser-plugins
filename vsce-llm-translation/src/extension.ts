@@ -85,7 +85,8 @@ export function activate(context: vscode.ExtensionContext) {
         apiKey,
         storage.getTarget(),
         storage.getModelName(),
-        prompts
+        prompts,
+        storage.getReasoningEffort()
       );
 
       if (storage.getReplaceText()) {

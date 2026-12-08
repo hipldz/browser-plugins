@@ -41,6 +41,7 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
               endpoint: this.storage.getEndpoint(),
               apiKey,
               modelName: this.storage.getModelName(),
+              reasoningEffort: this.storage.getReasoningEffort(),
               target: this.storage.getTarget(),
               replaceText: this.storage.getReplaceText(),
               prompts,
@@ -58,6 +59,9 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
         case 'saveModelName':
           await this.storage.setModelName(msg.value);
           break;
+        case 'saveReasoningEffort':
+          await this.storage.setReasoningEffort(msg.value);
+          break;
         case 'saveTarget':
           await this.storage.setTarget(msg.value);
           break;
@@ -70,6 +74,18 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
         case 'translate':
           await this._handleTranslate(msg.text, webviewView.webview);
           break;
+        case 'copyResult': {
+          if (typeof msg.text !== 'string' || !msg.text) {
+            break;
+          }
+          try {
+            await vscode.env.clipboard.writeText(msg.text);
+            webviewView.webview.postMessage({ type: 'resultCopied' });
+          } catch {
+            webviewView.webview.postMessage({ type: 'copyError' });
+          }
+          break;
+        }
       }
     });
   }
@@ -85,7 +101,8 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
         apiKey,
         this.storage.getTarget(),
         this.storage.getModelName(),
-        prompts
+        prompts,
+        this.storage.getReasoningEffort()
       );
       webview.postMessage({ type: 'translationResult', result });
     } catch (err) {
@@ -300,13 +317,16 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
     }
 
     /* ── 结果区 ── */
+    .result-header {
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
     .result-label {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--vscode-descriptionForeground);
-      margin-bottom: 4px;
     }
     .result {
       background: var(--vscode-editor-background, var(--vscode-input-background));
@@ -339,6 +359,20 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
       <label for="modelname-input">模型名称</label>
       <input id="modelname-input" placeholder="可选: gpt-4" />
     </div>
+    <div class="row">
+      <label for="reasoning-effort-select">思考程度</label>
+      <select id="reasoning-effort-select" aria-describedby="reasoning-effort-hint">
+        <option value="">模型默认</option>
+        <option value="none">关闭（none）</option>
+        <option value="minimal">极低（minimal）</option>
+        <option value="low">低（low）</option>
+        <option value="medium">中（medium）</option>
+        <option value="high">高（high）</option>
+        <option value="xhigh">极高（xhigh）</option>
+        <option value="max">最高（max）</option>
+      </select>
+    </div>
+    <p class="hint" id="reasoning-effort-hint">可用档位由模型决定。普通翻译可先用「低」。</p>
     <div class="row">
       <label for="target-language-select">翻译模式</label>
       <select id="target-language-select">
@@ -392,7 +426,10 @@ export class TranslatorPanel implements vscode.WebviewViewProvider {
       <button id="start-translate" class="button">执行</button>
     </div>
 
-    <p class="result-label">翻译结果</p>
+    <div class="row result-header">
+      <p class="result-label">翻译结果</p>
+      <button id="copy-result-button" class="button" type="button" aria-label="复制译文" disabled>复制</button>
+    </div>
     <div class="result" id="res-span"></div>
   </div>
 
