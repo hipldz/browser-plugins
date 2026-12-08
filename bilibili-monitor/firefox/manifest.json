@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Check Media Playback",
-  "version": "1.0.2",
+  "version": "1.2.0",
   "description": "检测页面媒体播放状态",
   "permissions": ["tabs", "activeTab", "storage", "<all_urls>"],
   "background": {
@@ -10,9 +10,27 @@
   },
   "browser_action": {
     "default_icon": {
-      "16": "icons/toolbar-dark16.png",
-      "32": "icons/toolbar-dark32.png"
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     },
+    "theme_icons": [
+      {
+        "size": 16,
+        "light": "icons/toolbar-dark16.png",
+        "dark": "icons/icon16.png"
+      },
+      {
+        "size": 48,
+        "light": "icons/toolbar-dark48.png",
+        "dark": "icons/icon48.png"
+      },
+      {
+        "size": 128,
+        "light": "icons/toolbar-dark128.png",
+        "dark": "icons/icon128.png"
+      }
+    ],
     "default_popup": "popup.html"
   },
   "icons": {
