@@ -1,3 +1,5 @@
+importScripts("/action-icon.js");
+
 // 后台只协调当前浏览器会话的任务；用户配置保存在 storage.local。
 const extensionApi = globalThis.browser || chrome;
 const runtimeStorage = extensionApi.storage.session;

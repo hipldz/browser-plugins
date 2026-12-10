@@ -1,16 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Browser_Proxy_Plugin",
-  "version": "1.2.0",
-  "permissions": ["proxy", "storage", "tabs"],
+  "version": "1.3.0",
+  "permissions": ["proxy", "storage", "tabs", "offscreen"],
   "background": {
     "service_worker": "./modules/background.js"
   },
   "action": {
     "default_icon": {
-      "16": "icons/toolbar16.png",
-      "48": "icons/toolbar48.png",
-      "128": "icons/toolbar128.png"
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     },
     "default_popup": "popup.html"
   },

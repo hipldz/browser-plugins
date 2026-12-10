@@ -1,4 +1,4 @@
-importScripts("function.js");
+importScripts("function.js", "/action-icon.js");
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
